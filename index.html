@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-site-verification" content="iJ0rrDVYLiEkUcEOrZIJ9A--8ov8JyHZpEXhavhlzAo" />
-<title><CHAT ONLY - Connect with Friends</title></title>
+<title>CHAT ONLY - Connect with Friends</title>
   <link rel="icon" type="image/png" href="Neon Chat Only App Icon.png">
 <meta property="og:image" content="Neon Chat Only App Icon.png">
   
@@ -142,9 +142,32 @@ header h2 { margin: 0; }
   background: #1e293b;
 }
 
-#messageInput { margin: 0; }
+#messageInput {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+#attachBtn {
+  min-width: 44px;
+  padding: 10px 13px;
+  font-size: 22px;
+  background: #334155;
+}
 
 #sendBtn { min-width: 75px; }
+
+.message img,
+.message video {
+  display: block;
+  max-width: min(100%, 320px);
+  max-height: 360px;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+
+.message video { width: 100%; }
 
 #chatStatus {
   color: #fbbf24;
@@ -200,6 +223,14 @@ header h2 { margin: 0; }
 
       <div id="sendArea">
         <input
+          id="mediaInput"
+          type="file"
+          accept="image/*,video/*"
+          hidden
+          disabled
+        >
+        <button id="attachBtn" type="button" title="Send photo or video" disabled>＋</button>
+        <input
           id="messageInput"
           placeholder="Type a message..."
           disabled
@@ -225,6 +256,14 @@ import {
   signOut
 } from
 "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytes,
+  getDownloadURL
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 import {
   getFirestore,
@@ -253,6 +292,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 
 const $ = id => document.getElementById(id);
 
@@ -464,6 +504,7 @@ async function openChat(otherUid, otherData) {
 
     $("messageInput").disabled = false;
     $("sendBtn").disabled = false;
+    $("attachBtn").disabled = false;
 
     await setDoc(
       doc(db, "chats", activeChatId),
@@ -501,10 +542,31 @@ async function openChat(otherUid, otherData) {
           sender.className = "sender";
           sender.textContent = data.senderName || "User";
 
-          const messageText = document.createElement("div");
-          messageText.textContent = data.text || "";
+          bubble.appendChild(sender);
 
-          bubble.append(sender, messageText);
+          if (data.text) {
+            const messageText = document.createElement("div");
+            messageText.textContent = data.text;
+            bubble.appendChild(messageText);
+          }
+
+          if (data.mediaUrl && data.mediaType) {
+            let mediaElement;
+
+            if (data.mediaType.startsWith("image/")) {
+              mediaElement = document.createElement("img");
+              mediaElement.alt = data.fileName || "Shared photo";
+              mediaElement.src = data.mediaUrl;
+            } else if (data.mediaType.startsWith("video/")) {
+              mediaElement = document.createElement("video");
+              mediaElement.controls = true;
+              mediaElement.playsInline = true;
+              mediaElement.preload = "metadata";
+              mediaElement.src = data.mediaUrl;
+            }
+
+            if (mediaElement) bubble.appendChild(mediaElement);
+          }
 
           box.appendChild(bubble);
 
@@ -572,6 +634,73 @@ $("messageInput").addEventListener(
     }
   }
 );
+
+
+// SEND PHOTO OR VIDEO
+$("attachBtn").onclick = () => {
+  if (!activeChatId || !activeUserId) return;
+  $("mediaInput").click();
+};
+
+$("mediaInput").addEventListener("change", async () => {
+  const file = $("mediaInput").files[0];
+  if (!file) return;
+
+  if (!activeChatId || !activeUserId) {
+    $("chatStatus").textContent = "Select a user first.";
+    $("mediaInput").value = "";
+    return;
+  }
+
+  if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+    $("chatStatus").textContent = "Please choose an image or video.";
+    $("mediaInput").value = "";
+    return;
+  }
+
+  const maxSize = 25 * 1024 * 1024;
+  if (file.size > maxSize) {
+    $("chatStatus").textContent = "File is too large. Maximum size is 25 MB.";
+    $("mediaInput").value = "";
+    return;
+  }
+
+  $("attachBtn").disabled = true;
+  $("sendBtn").disabled = true;
+  $("chatStatus").textContent = "Uploading...";
+
+  try {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const filePath =
+      "chatMedia/" + activeChatId + "/" + currentUser.uid + "/" +
+      Date.now() + "_" + safeName;
+
+    const fileRef = storageRef(storage, filePath);
+    await uploadBytes(fileRef, file, { contentType: file.type });
+    const downloadUrl = await getDownloadURL(fileRef);
+
+    await addDoc(
+      collection(db, "chats", activeChatId, "messages"),
+      {
+        text: "",
+        mediaUrl: downloadUrl,
+        mediaType: file.type,
+        fileName: file.name,
+        senderId: currentUser.uid,
+        senderName: currentName,
+        createdAt: serverTimestamp()
+      }
+    );
+
+    $("chatStatus").textContent = "Upload complete.";
+  } catch (error) {
+    $("chatStatus").textContent = "Upload failed: " + error.message;
+  } finally {
+    $("mediaInput").value = "";
+    $("attachBtn").disabled = false;
+    $("sendBtn").disabled = false;
+  }
+});
 
 // LOGOUT
 
