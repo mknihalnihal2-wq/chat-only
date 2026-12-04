@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHAT ONLY</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
+
+button, input { font: inherit; }
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px;
+  background: #0284c7;
+  color: white;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  color: white;
+}
+
+.auth {
+  max-width: 400px;
+  margin: 65px auto;
+  padding: 25px;
+  background: #1e293b;
+  border-radius: 14px;
+}
+
+.auth button { width: 100%; margin-top: 8px; }
+
+h2 { color: #38bdf8; text-align: center; }
+
+#status { color: #fbbf24; }
+
+#chatApp {
+  display: none;
+  height: 100vh;
+}
+
+header {
+  height: 60px;
+  padding: 10px 18px;
+  background: #1e293b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+header h2 { margin: 0; }
+
+#logout { background: #dc2626; }
+
+.main {
+  display: flex;
+  height: calc(100vh - 60px);
+}
+
+.sidebar {
+  width: 270px;
+  background: #172235;
+  overflow-y: auto;
+  border-right: 1px solid #334155;
+}
+
+.sidebar h3 { padding: 12px; }
+
+.user {
+  padding: 15px;
+  border-bottom: 1px solid #334155;
+  cursor: pointer;
+}
+
+.user:hover, .user.active {
+  background: #334155;
+}
+
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#chatTitle {
+  padding: 15px;
+  background: #1e293b;
+  font-weight: bold;
+}
+
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 15px;
+}
+
+.message {
+  max-width: 75%;
+  width: fit-content;
+  padding: 10px 13px;
+  margin: 8px 0;
+  border-radius: 12px;
+  background: #334155;
+  overflow-wrap: anywhere;
+}
+
+.message.mine {
+  margin-left: auto;
+  background: #075985;
+}
+
+.sender {
+  font-size: 12px;
+  color: #bae6fd;
+  margin-bottom: 5px;
+}
+
+#sendArea {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: #1e293b;
+}
+
+#messageInput { margin: 0; }
+
+#sendBtn { min-width: 75px; }
+
+#chatStatus {
+  color: #fbbf24;
+  padding: 0 12px;
+}
+
+@media(max-width:600px) {
+  .sidebar { width: 115px; }
+  .user { font-size: 13px; padding: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="auth" id="authBox">
+  <h2>NIHAL CHAT</h2>
+  <p style="text-align:center">Welcome to Nihal Chat!</p>
+
+  <input id="nameInput" placeholder="Your Name">
+  <input id="emailInput" type="email" placeholder="Gmail Address">
+  <input id="passwordInput" type="password" placeholder="Password">
+
+  <button id="signupBtn">Create Account</button>
+  <button id="loginBtn">Login</button>
+
+  <p id="status"></p>
+</div>
+
+<div id="chatApp">
+
+  <header>
+    <h2>NIHAL CHAT</h2>
+    <button id="logout">Logout</button>
+  </header>
+
+  <div class="main">
+
+    <aside class="sidebar">
+      <h3>Users</h3>
+      <div id="usersList">Loading Users...</div>
+    </aside>
+
+    <section class="chat">
+
+      <div id="chatTitle">
+        Select a User to Chat
+      </div>
+
+      <div id="messages"></div>
+
+      <p id="chatStatus"></p>
+
+      <div id="sendArea">
+        <input
+          id="messageInput"
+          placeholder="Type a message..."
+          disabled
+        >
+        <button id="sendBtn" disabled>Send</button>
+      </div>
+
+    </section>
+
+  </div>
+</div>
+
+<script type="module">
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  setDoc,
+  addDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCQ5BPUvlsR27T08BHE8JFFrTX1LV6jGMI",
+  authDomain: "chat-only-95e95.firebaseapp.com",
+  projectId: "chat-only-95e95",
+  storageBucket: "chat-only-95e95.firebasestorage.app",
+  messagingSenderId: "148243896419",
+  appId: "1:148243896419:web:20436861dacf3acc8b4056",
+  measurementId: "G-Z9DGZS82C6"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let currentName = "";
+let activeChatId = null;
+let activeUserId = null;
+
+let stopUsers = null;
+let stopMessages = null;
+
+function showStatus(message) {
+  $("status").textContent = message;
+}
+
+// CREATE ACCOUNT
+
+$("signupBtn").onclick = async () => {
+
+  const name = $("nameInput").value.trim();
+  const email = $("emailInput").value.trim();
+  const password = $("passwordInput").value;
+
+  if (!name || !email || !password) {
+    showStatus("Please fill all fields.");
+    return;
+  }
+
+  if (password.length < 6) {
+    showStatus("Password must have at least 6 characters.");
+    return;
+  }
+
+  try {
+
+    const result = await createUserWithEmailAndPassword(
+      auth, email, password
+    );
+
+    await setDoc(doc(db, "users", result.user.uid), {
+      name: name,
+      email: email,
+      createdAt: serverTimestamp()
+    });
+
+    showStatus("Account created successfully!");
+
+  } catch (error) {
+    showStatus(error.message);
+  }
+};
+
+// LOGIN
+
+$("loginBtn").onclick = async () => {
+
+  const email = $("emailInput").value.trim();
+  const password = $("passwordInput").value;
+
+  if (!email || !password) {
+    showStatus("Enter Gmail and Password.");
+    return;
+  }
+
+  try {
+
+    await signInWithEmailAndPassword(
+      auth, email, password
+    );
+
+  } catch (error) {
+    showStatus(error.message);
+  }
+};
+
+// AUTH CHECK
+
+onAuthStateChanged(auth, async user => {
+
+  if (stopUsers) {
+    stopUsers();
+    stopUsers = null;
+  }
+
+  if (stopMessages) {
+    stopMessages();
+    stopMessages = null;
+  }
+
+  currentUser = user;
+  activeChatId = null;
+  activeUserId = null;
+
+  if (!user) {
+
+    $("authBox").style.display = "block";
+    $("chatApp").style.display = "none";
+
+    return;
+  }
+
+  try {
+
+    const profileRef = doc(db, "users", user.uid);
+    const profile = await getDoc(profileRef);
+
+    if (!profile.exists()) {
+
+      currentName = user.email.split("@")[0];
+
+      await setDoc(profileRef, {
+        name: currentName,
+        email: user.email,
+        createdAt: serverTimestamp()
+      });
+
+    } else {
+
+      currentName = profile.data().name ||
+        user.email.split("@")[0];
+
+    }
+
+    $("authBox").style.display = "none";
+    $("chatApp").style.display = "block";
+
+    $("chatTitle").textContent =
+      "Welcome, " + currentName;
+
+    loadUsers();
+
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+// LOAD USERS
+
+function loadUsers() {
+
+  stopUsers = onSnapshot(
+    collection(db, "users"),
+
+    snapshot => {
+
+      const list = $("usersList");
+      list.replaceChildren();
+
+      snapshot.forEach(item => {
+
+        if (item.id === currentUser.uid) return;
+
+        const data = item.data();
+
+        const userDiv = document.createElement("div");
+
+        userDiv.className = "user";
+        userDiv.textContent =
+          "👤 " + (data.name || "User");
+
+        if (item.id === activeUserId) {
+          userDiv.classList.add("active");
+        }
+
+        userDiv.onclick = () => {
+          openChat(item.id, data);
+        };
+
+        list.appendChild(userDiv);
+
+      });
+
+      if (!list.children.length) {
+        list.textContent = "No other users yet.";
+      }
+
+    },
+
+    error => {
+      $("usersList").textContent = error.message;
+    }
+  );
+}
+
+// OPEN PRIVATE CHAT
+
+async function openChat(otherUid, otherData) {
+
+  try {
+
+    if (stopMessages) {
+      stopMessages();
+      stopMessages = null;
+    }
+
+    activeUserId = otherUid;
+
+    const members = [
+      currentUser.uid,
+      otherUid
+    ].sort();
+
+    activeChatId = members.join("_");
+
+    $("chatTitle").textContent =
+      "Chat with " + (otherData.name || "User");
+
+    $("messages").replaceChildren();
+
+    $("messageInput").disabled = false;
+    $("sendBtn").disabled = false;
+
+    await setDoc(
+      doc(db, "chats", activeChatId),
+      {
+        members: members,
+        createdAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    const messagesQuery = query(
+      collection(db, "chats", activeChatId, "messages"),
+      orderBy("createdAt", "asc")
+    );
+
+    stopMessages = onSnapshot(
+      messagesQuery,
+
+      snapshot => {
+
+        const box = $("messages");
+        box.replaceChildren();
+
+        snapshot.forEach(item => {
+
+          const data = item.data();
+
+          const bubble = document.createElement("div");
+
+          bubble.className = "message" +
+            (data.senderId === currentUser.uid
+              ? " mine" : "");
+
+          const sender = document.createElement("div");
+          sender.className = "sender";
+          sender.textContent = data.senderName || "User";
+
+          const messageText = document.createElement("div");
+          messageText.textContent = data.text || "";
+
+          bubble.append(sender, messageText);
+
+          box.appendChild(bubble);
+
+        });
+
+        box.scrollTop = box.scrollHeight;
+
+      },
+
+      error => {
+        $("chatStatus").textContent = error.message;
+      }
+    );
+
+  } catch (error) {
+    $("chatStatus").textContent = error.message;
+  }
+}
+
+// SEND MESSAGE
+
+async function sendMessage() {
+
+  const text = $("messageInput").value.trim();
+
+  if (!text || !activeChatId || !activeUserId) {
+    return;
+  }
+
+  if (text.length > 2000) {
+    $("chatStatus").textContent =
+      "Message is too long.";
+    return;
+  }
+
+  try {
+
+    await addDoc(
+      collection(db, "chats", activeChatId, "messages"),
+      {
+        text: text,
+        senderId: currentUser.uid,
+        senderName: currentName,
+        createdAt: serverTimestamp()
+      }
+    );
+
+    $("messageInput").value = "";
+    $("chatStatus").textContent = "";
+
+  } catch (error) {
+
+    $("chatStatus").textContent = error.message;
+
+  }
+}
+
+$("sendBtn").onclick = sendMessage;
+
+$("messageInput").addEventListener(
+  "keydown",
+  event => {
+    if (event.key === "Enter") {
+      sendMessage();
+    }
+  }
+);
+
+// LOGOUT
+
+$("logout").onclick = async () => {
+
+  if (stopUsers) stopUsers();
+  if (stopMessages) stopMessages();
+
+  await signOut(auth);
+
+};
+
+</script>
+
+</body>
+</html>
