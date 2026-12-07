@@ -592,6 +592,31 @@ async function openChat(otherUid, otherData) {
             messageText.textContent = data.text;
             bubble.appendChild(messageText);
           }
+          
+if (data.createdAt && data.createdAt.toDate) {
+  const messageDate = data.createdAt.toDate();
+
+  const timeDate = document.createElement("div");
+
+  timeDate.textContent =
+    messageDate.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit"
+    }) + "  ·  " +
+    messageDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric"
+    });
+
+  timeDate.style.fontSize = "11px";
+  timeDate.style.opacity = "0.7";
+  timeDate.style.textAlign = "right";
+  timeDate.style.marginTop = "5px";
+
+  bubble.appendChild(timeDate);
+}
+
 
           if (data.mediaUrl && data.mediaType) {
             let mediaElement;
