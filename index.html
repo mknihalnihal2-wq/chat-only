@@ -593,8 +593,10 @@ async function openChat(otherUid, otherData) {
             bubble.appendChild(messageText);
           }
           
-if (data.createdAt && data.createdAt.toDate) {
-  const messageDate = data.createdAt.toDate();
+if (data.createdAt) {
+  const messageDate = data.createdAt.toDate
+    ? data.createdAt.toDate()
+    : new Date(data.createdAt);
 
   const timeDate = document.createElement("div");
 
@@ -609,6 +611,13 @@ if (data.createdAt && data.createdAt.toDate) {
       year: "numeric"
     });
 
+  timeDate.style.fontSize = "11px";
+  timeDate.style.opacity = "0.7";
+  timeDate.style.textAlign = "right";
+  timeDate.style.marginTop = "5px";
+
+  bubble.appendChild(timeDate);
+}
   timeDate.style.fontSize = "11px";
   timeDate.style.opacity = "0.7";
   timeDate.style.textAlign = "right";
