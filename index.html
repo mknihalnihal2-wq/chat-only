@@ -1,13 +1,16 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-site-verification" content="iJ0rrDVYLiEkUcEOrZIJ9A--8ov8JyHZpEXhavhlzAo" />
+
 <title>CHAT ONLY - Connect with Friends</title>
-  <link rel="icon" type="image/png" href="Neon Chat Only App Icon.png">
+
+<link rel="icon" type="image/png" href="Neon Chat Only App Icon.png">
 <meta property="og:image" content="Neon Chat Only App Icon.png">
-  
+
 <style>
 * { box-sizing: border-box; }
 
@@ -222,6 +225,7 @@ header h2 { margin: 0; }
       <p id="chatStatus"></p>
 
       <div id="sendArea">
+
         <input
           id="mediaInput"
           type="file"
@@ -229,19 +233,28 @@ header h2 { margin: 0; }
           hidden
           disabled
         >
-        <button id="attachBtn" type="button" title="Send photo or video" disabled>＋</button>
+
+        <button id="attachBtn" type="button"
+          title="Send photo or video" disabled>＋</button>
+
         <input
           id="messageInput"
           placeholder="Type a message..."
           disabled
         >
+
         <button id="sendBtn" disabled>Send</button>
+
       </div>
 
     </section>
 
   </div>
 </div>
+
+<button id="enableNotificationsBtn">
+  🔔 Enable CHAT ONLY Notifications
+</button>
 
 <script type="module">
 
@@ -278,12 +291,13 @@ import {
   serverTimestamp
 } from
 "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-  
+
 import {
   getMessaging,
   getToken,
   onMessage
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
 
 const firebaseConfig = {
@@ -298,11 +312,14 @@ const firebaseConfig = {
 
 
 const app = initializeApp(firebaseConfig);
-  
+
 const messaging = getMessaging(app);
 
+
 async function enableNotifications() {
+
   try {
+
     if (!("Notification" in window)) {
       alert("This browser does not support notifications.");
       return;
@@ -325,19 +342,30 @@ async function enableNotifications() {
     });
 
     console.log("CHAT ONLY FCM Token:", token);
+
     alert("CHAT ONLY Notification Enabled!");
+
   } catch (error) {
+
     console.error("Notification Error:", error);
+
     alert("Notification setup failed: " + error.message);
+
   }
+
 }
+
+
 document.getElementById("enableNotificationsBtn")
-  ?.addEventListener("click", enableNotifications);
+  .addEventListener("click", enableNotifications);
+
+
 const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
 
 const $ = id => document.getElementById(id);
+
 
 let currentUser = null;
 let currentName = "";
@@ -347,9 +375,11 @@ let activeUserId = null;
 let stopUsers = null;
 let stopMessages = null;
 
+
 function showStatus(message) {
   $("status").textContent = message;
 }
+
 
 // CREATE ACCOUNT
 
@@ -384,9 +414,13 @@ $("signupBtn").onclick = async () => {
     showStatus("Account created successfully!");
 
   } catch (error) {
+
     showStatus(error.message);
+
   }
+
 };
+
 
 // LOGIN
 
@@ -407,9 +441,13 @@ $("loginBtn").onclick = async () => {
     );
 
   } catch (error) {
+
     showStatus(error.message);
+
   }
+
 };
+
 
 // AUTH CHECK
 
@@ -468,9 +506,13 @@ onAuthStateChanged(auth, async user => {
     loadUsers();
 
   } catch (error) {
+
     alert(error.message);
+
   }
+
 });
+
 
 // LOAD USERS
 
@@ -493,6 +535,7 @@ function loadUsers() {
         const userDiv = document.createElement("div");
 
         userDiv.className = "user";
+
         userDiv.textContent =
           "👤 " + (data.name || "User");
 
@@ -515,10 +558,15 @@ function loadUsers() {
     },
 
     error => {
+
       $("usersList").textContent = error.message;
+
     }
+
   );
+
 }
+
 
 // OPEN PRIVATE CHAT
 
@@ -582,67 +630,90 @@ async function openChat(otherUid, otherData) {
               ? " mine" : "");
 
           const sender = document.createElement("div");
+
           sender.className = "sender";
+
           sender.textContent = data.senderName || "User";
 
           bubble.appendChild(sender);
 
+
+          // MESSAGE TEXT
+
           if (data.text) {
+
             const messageText = document.createElement("div");
+
             messageText.textContent = data.text;
+
             bubble.appendChild(messageText);
+
           }
-          
-if (data.createdAt) {
-  const messageDate = data.createdAt.toDate
-    ? data.createdAt.toDate()
-    : new Date(data.createdAt);
 
-  const timeDate = document.createElement("div");
 
-  timeDate.textContent =
-    messageDate.toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-      minute: "2-digit"
-    }) + "  ·  " +
-    messageDate.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric"
-    });
+          // TIME AND DATE
 
-  timeDate.style.fontSize = "11px";
-  timeDate.style.opacity = "0.7";
-  timeDate.style.textAlign = "right";
-  timeDate.style.marginTop = "5px";
+          if (data.createdAt) {
 
-  bubble.appendChild(timeDate);
-}
-  timeDate.style.fontSize = "11px";
-  timeDate.style.opacity = "0.7";
-  timeDate.style.textAlign = "right";
-  timeDate.style.marginTop = "5px";
+            const messageDate = data.createdAt.toDate
+              ? data.createdAt.toDate()
+              : new Date(data.createdAt);
 
-  bubble.appendChild(timeDate);
-}
+            const timeDate = document.createElement("div");
 
+            timeDate.textContent =
+              messageDate.toLocaleTimeString("en-IN", {
+                hour: "2-digit",
+                minute: "2-digit"
+              }) + "  ·  " +
+              messageDate.toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric"
+              });
+
+            timeDate.style.fontSize = "11px";
+            timeDate.style.opacity = "0.7";
+            timeDate.style.textAlign = "right";
+            timeDate.style.marginTop = "5px";
+
+            bubble.appendChild(timeDate);
+
+          }
+
+
+          // PHOTO AND VIDEO
 
           if (data.mediaUrl && data.mediaType) {
+
             let mediaElement;
 
             if (data.mediaType.startsWith("image/")) {
+
               mediaElement = document.createElement("img");
+
               mediaElement.alt = data.fileName || "Shared photo";
+
               mediaElement.src = data.mediaUrl;
+
             } else if (data.mediaType.startsWith("video/")) {
+
               mediaElement = document.createElement("video");
+
               mediaElement.controls = true;
+
               mediaElement.playsInline = true;
+
               mediaElement.preload = "metadata";
+
               mediaElement.src = data.mediaUrl;
+
             }
 
-            if (mediaElement) bubble.appendChild(mediaElement);
+            if (mediaElement) {
+              bubble.appendChild(mediaElement);
+            }
+
           }
 
           box.appendChild(bubble);
@@ -654,14 +725,21 @@ if (data.createdAt) {
       },
 
       error => {
+
         $("chatStatus").textContent = error.message;
+
       }
+
     );
 
   } catch (error) {
+
     $("chatStatus").textContent = error.message;
+
   }
+
 }
+
 
 // SEND MESSAGE
 
@@ -674,9 +752,12 @@ async function sendMessage() {
   }
 
   if (text.length > 2000) {
+
     $("chatStatus").textContent =
       "Message is too long.";
+
     return;
+
   }
 
   try {
@@ -692,6 +773,7 @@ async function sendMessage() {
     );
 
     $("messageInput").value = "";
+
     $("chatStatus").textContent = "";
 
   } catch (error) {
@@ -699,61 +781,99 @@ async function sendMessage() {
     $("chatStatus").textContent = error.message;
 
   }
+
 }
 
+
 $("sendBtn").onclick = sendMessage;
+
 
 $("messageInput").addEventListener(
   "keydown",
   event => {
+
     if (event.key === "Enter") {
       sendMessage();
     }
+
   }
 );
 
 
 // SEND PHOTO OR VIDEO
+
 $("attachBtn").onclick = () => {
+
   if (!activeChatId || !activeUserId) return;
+
   $("mediaInput").click();
+
 };
 
+
 $("mediaInput").addEventListener("change", async () => {
+
   const file = $("mediaInput").files[0];
+
   if (!file) return;
 
   if (!activeChatId || !activeUserId) {
+
     $("chatStatus").textContent = "Select a user first.";
+
     $("mediaInput").value = "";
+
     return;
+
   }
 
-  if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
-    $("chatStatus").textContent = "Please choose an image or video.";
+  if (!file.type.startsWith("image/") &&
+      !file.type.startsWith("video/")) {
+
+    $("chatStatus").textContent =
+      "Please choose an image or video.";
+
     $("mediaInput").value = "";
+
     return;
+
   }
 
   const maxSize = 25 * 1024 * 1024;
+
   if (file.size > maxSize) {
-    $("chatStatus").textContent = "File is too large. Maximum size is 25 MB.";
+
+    $("chatStatus").textContent =
+      "File is too large. Maximum size is 25 MB.";
+
     $("mediaInput").value = "";
+
     return;
+
   }
 
   $("attachBtn").disabled = true;
+
   $("sendBtn").disabled = true;
+
   $("chatStatus").textContent = "Uploading...";
 
   try {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+    const safeName = file.name.replace(
+      /[^a-zA-Z0-9._-]/g, "_"
+    );
+
     const filePath =
       "chatMedia/" + activeChatId + "/" + currentUser.uid + "/" +
       Date.now() + "_" + safeName;
 
     const fileRef = storageRef(storage, filePath);
-    await uploadBytes(fileRef, file, { contentType: file.type });
+
+    await uploadBytes(fileRef, file, {
+      contentType: file.type
+    });
+
     const downloadUrl = await getDownloadURL(fileRef);
 
     await addDoc(
@@ -770,20 +890,31 @@ $("mediaInput").addEventListener("change", async () => {
     );
 
     $("chatStatus").textContent = "Upload complete.";
+
   } catch (error) {
-    $("chatStatus").textContent = "Upload failed: " + error.message;
+
+    $("chatStatus").textContent =
+      "Upload failed: " + error.message;
+
   } finally {
+
     $("mediaInput").value = "";
+
     $("attachBtn").disabled = false;
+
     $("sendBtn").disabled = false;
+
   }
+
 });
+
 
 // LOGOUT
 
 $("logout").onclick = async () => {
 
   if (stopUsers) stopUsers();
+
   if (stopMessages) stopMessages();
 
   await signOut(auth);
@@ -791,16 +922,6 @@ $("logout").onclick = async () => {
 };
 
 </script>
-  
-<button id="enableNotificationsBtn">
-  🔔 Enable CHAT ONLY Notifications
-</button>
-
 
 </body>
-  
-<button onclick="enableNotifications()">
-  🔔 Enable CHAT ONLY Notifications
-</button>
-
 </html>
