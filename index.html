@@ -74,6 +74,13 @@ header h2 { margin: 0; }
 
 #logout { background: #dc2626; }
 
+#backBtn {
+  display: none;
+  background: transparent;
+  font-size: 27px;
+  padding: 5px 12px;
+}
+
 .main {
   display: flex;
   height: calc(100vh - 60px);
@@ -100,7 +107,7 @@ header h2 { margin: 0; }
 
 .chat {
   flex: 1;
-  display: flex;
+  display: none;
   flex-direction: column;
   min-width: 0;
 }
@@ -177,9 +184,15 @@ header h2 { margin: 0; }
   padding: 0 12px;
 }
 
+#enableNotificationsBtn {
+  margin: 10px;
+}
+
 @media(max-width:600px) {
-  .sidebar { width: 115px; }
-  .user { font-size: 13px; padding: 10px; }
+  .sidebar { width: 100%; }
+  .user { font-size: 15px; padding: 15px; }
+  .chat { width: 100%; }
+  .message { max-width: 85%; }
 }
 </style>
 </head>
@@ -203,18 +216,26 @@ header h2 { margin: 0; }
 <div id="chatApp">
 
   <header>
+    <button id="backBtn" type="button">←</button>
     <h2>CHAT ONLY</h2>
     <button id="logout">Logout</button>
   </header>
 
   <div class="main">
 
-    <aside class="sidebar">
+    <!-- USERS LIST -->
+
+    <aside class="sidebar" id="usersPanel">
+
       <h3>Users</h3>
+
       <div id="usersList">Loading Users...</div>
+
     </aside>
 
-    <section class="chat">
+    <!-- SINGLE CHAT SCREEN -->
+
+    <section class="chat" id="chatPanel">
 
       <div id="chatTitle">
         Select a User to Chat
@@ -467,6 +488,16 @@ onAuthStateChanged(auth, async user => {
   activeChatId = null;
   activeUserId = null;
 
+  // RESET CHAT VIEW
+
+  $("usersPanel").style.display = "block";
+  $("chatPanel").style.display = "none";
+  $("backBtn").style.display = "none";
+
+  $("messageInput").disabled = true;
+  $("sendBtn").disabled = true;
+  $("attachBtn").disabled = true;
+
   if (!user) {
 
     $("authBox").style.display = "block";
@@ -588,10 +619,18 @@ async function openChat(otherUid, otherData) {
 
     activeChatId = members.join("_");
 
+    // SHOW ONLY SELECTED CHAT
+
+    $("usersPanel").style.display = "none";
+    $("chatPanel").style.display = "flex";
+    $("backBtn").style.display = "block";
+
     $("chatTitle").textContent =
       "Chat with " + (otherData.name || "User");
 
     $("messages").replaceChildren();
+
+    $("chatStatus").textContent = "";
 
     $("messageInput").disabled = false;
     $("sendBtn").disabled = false;
@@ -739,6 +778,37 @@ async function openChat(otherUid, otherData) {
   }
 
 }
+
+
+// BACK ARROW
+
+$("backBtn").onclick = () => {
+
+  if (stopMessages) {
+    stopMessages();
+    stopMessages = null;
+  }
+
+  activeChatId = null;
+  activeUserId = null;
+
+  $("chatPanel").style.display = "none";
+  $("usersPanel").style.display = "block";
+
+  $("backBtn").style.display = "none";
+
+  $("chatTitle").textContent =
+    "Select a User to Chat";
+
+  $("messages").replaceChildren();
+
+  $("chatStatus").textContent = "";
+
+  $("messageInput").disabled = true;
+  $("sendBtn").disabled = true;
+  $("attachBtn").disabled = true;
+
+};
 
 
 // SEND MESSAGE
@@ -913,9 +983,15 @@ $("mediaInput").addEventListener("change", async () => {
 
 $("logout").onclick = async () => {
 
-  if (stopUsers) stopUsers();
+  if (stopUsers) {
+    stopUsers();
+    stopUsers = null;
+  }
 
-  if (stopMessages) stopMessages();
+  if (stopMessages) {
+    stopMessages();
+    stopMessages = null;
+  }
 
   await signOut(auth);
 
